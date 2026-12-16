@@ -2061,7 +2061,10 @@ function dlDerive(id, v) {
   o.atLow = o.priced && o.hist.length > 1 && o.c <= o.low;
   o.nt = norm(o.t);
   o.fl = !!v.fl;
-  o.sig = o.priced && o.p >= 50 ? "buy" : "none";
+  o.gl = v.gl === "on" || v.gl === "off" ? v.gl : "";
+  const lastT = o.hist.length ? Date.parse(o.hist[o.hist.length - 1].d.slice(0, 10) + "T00:00:00Z") : 0;
+  o.stale = !lastT || (Date.now() - lastT) / 864e5 > 60;
+  o.sig = o.gl === "off" ? "none" : o.priced && (o.gl === "on" || (o.p >= 50 && !o.stale)) ? "buy" : "none";
   o.gc = "#19d37a";
   o.last = o.hist.length ? o.hist[o.hist.length - 1].d : "";
   return o;
@@ -2192,6 +2195,7 @@ function openDeal(id) {
         <div class="field"><label for="dl_p">Nuolaida (%)</label><input id="dl_p" type="text" inputmode="numeric" value="${g.priced ? g.p : ""}"></div>
         <div class="field"><label for="dl_c">Dabartinė kaina (£)</label><input id="dl_c" type="text" inputmode="decimal" value="${g.c ? fmt(g.c) : ""}"></div>
       </div>
+      <div class="field"><label for="dl_g">Žalias švytėjimas</label><select id="dl_g"><option value=""${g.gl ? "" : " selected"}>Automatinis (≥ 50 %, dingsta po 2 mėn. be kainos atnaujinimo)</option><option value="on"${g.gl === "on" ? " selected" : ""}>Visada įjungtas</option><option value="off"${g.gl === "off" ? " selected" : ""}>Išjungtas</option></select></div>
       <label class="dl-flrbox"><input type="checkbox" id="dl_f"${g.fl ? " checked" : ""}> 🏁 <b>Kainos lubos</b> – nuolaida pasiekė maksimumą, žemiau vargu ar kris </label>
       <div class="hint">Įrašyk nuolaidą arba kainą – kitas laukas persiskaičiuoja. Kiekvienas pakeitimas išsaugomas istorijoje su data ir laiku.</div>
       ${dlStatsHTML(g)}
@@ -2210,7 +2214,7 @@ async function dlSave(id) {
   const err = $("dlErr"), rv = $("dl_r").value.trim(), cvv = $("dl_c").value.trim();
   const r = rv === "" ? 0 : dlNum(rv), c = cvv === "" ? 0 : dlNum(cvv);
   if ((rv !== "" && !r) || (cvv !== "" && !c)) { err.textContent = "Kainos turi būti teigiami skaičiai, pvz. 24,99."; return; }
-  const p = {s:$("dl_s").value, r, c, n:$("dl_n").value.trim(), fl:$("dl_f").checked};
+  const p = {s:$("dl_s").value, r, c, n:$("dl_n").value.trim(), fl:$("dl_f").checked, gl:$("dl_g").value};
   const lastV = g.hist.length ? g.hist[g.hist.length - 1].v : 0;
   const lastD = g.hist.length ? g.hist[g.hist.length - 1].d.slice(0, 10) : "";
   if (c > 0 && (c !== lastV || lastD !== todayISO())) p.h = {[dlNow()]:c};
