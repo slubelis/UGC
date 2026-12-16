@@ -425,6 +425,8 @@ table.heat td{background:var(--surface)}
   .menu .pop{position:fixed!important;left:12px!important;right:12px!important;top:auto!important;bottom:max(12px,env(safe-area-inset-bottom,0px))!important;max-height:70vh;overflow-y:auto;z-index:130;box-shadow:0 10px 40px rgba(0,0,0,.45)}
 }
 body[data-glow="off"] .tile.dl-tile.sig-buy,body[data-glow="off"] .tile.dl-tile.sig-buy:hover,body[data-glow="off"] .tile.dl-tile.sig-buy:focus-visible,body[data-glow="off"] .dl-art.sig-buy{box-shadow:none!important}
+.dl-back{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0;background:var(--surface2)}
+.dl-back .dl-form{margin:8px 0}.dl-back input[type=date]{width:100%;min-height:38px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 10px;color:var(--fg)}
 
 /* header + navigation */
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--bg);padding:10px 0 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
@@ -2202,6 +2204,11 @@ function openDeal(id) {
       ${dlStatsHTML(g)}
       ${dlSpark(g.hist, g.r)}
       <div class="field"><label for="dl_n">Pastaba</label><textarea id="dl_n">${esc(g.n)}</textarea></div>
+      <div class="dl-back"><div class="hint"><b>Įvesti nuolaidą atgaline data</b> (įrašoma į istoriją; dabartinė kaina keičiasi tik jei data naujausia)</div>
+        <div class="dl-form"><div class="field"><label for="hb_d">Data</label><input id="hb_d" type="date" max="${todayISO()}" value="${todayISO()}"></div>
+        <div class="field"><label for="hb_p">Nuolaida (%)</label><input id="hb_p" type="text" inputmode="numeric"></div>
+        <div class="field"><label for="hb_c">arba kaina (£)</label><input id="hb_c" type="text" inputmode="decimal"></div></div>
+        <div class="row"><button class="mini" type="button" data-dl="hadd" data-id="${esc(g.id)}">+ Įrašyti į istoriją</button></div></div>
       ${rows ? `<table class="dl-hist" aria-label="Kainų istorija"><thead><tr><td>Kada įvesta</td><td>Kaina</td><td>Nuolaida</td><td>Pokytis</td><td></td></tr></thead><tbody>${rows}</tbody></table>` : ""}
       <div class="dl-links"><a class="mini" target="_blank" rel="noopener" href="https://psdeals.net/gb-store/search?search_query=${q}">psdeals.net ↗</a><a class="mini" target="_blank" rel="noopener" href="https://store.playstation.com/en-gb/search/${q}">PS Store UK ↗</a>
         <button class="mini" type="button" data-dl="upcover" data-id="${esc(g.id)}">Įkelti viršelį</button>${g.cv ? `<button class="mini" type="button" data-dl="rmcover" data-id="${esc(g.id)}">Pašalinti viršelį</button>` : ""}</div>
@@ -2421,6 +2428,16 @@ document.addEventListener("click", async e => {
     case "save": dlSave(id); return;
     case "del": dlDelete(id); return;
     case "glow": { const on = dlGlow() !== "off"; window.__dlglow = on ? "off" : "on"; ls.set("dlglow", window.__dlglow); document.body.dataset.glow = on ? "off" : "on"; el.setAttribute("aria-pressed", String(!on)); el.textContent = "💡 Švytėjimas: " + (on ? "išjungtas" : "įjungtas"); return; }
+    case "hadd": {
+      const g = dlAll().find(x => x.id === id); if (!g) return; const err = $("dlErr"), dt = $("hb_d").value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dt) || dt > todayISO()) { err.textContent = "Pasirink datą (ne ateityje)."; return; }
+      const pv = $("hb_p").value.trim(), cv = $("hb_c").value.trim(); let c = 0;
+      if (cv) c = dlNum(cv); else if (pv) { const p = parseFloat(pv.replace(",", ".")); if (g.r > 0 && p > 0 && p < 100) c = Math.round(g.r * (1 - p / 100) * 100) / 100; else { err.textContent = "Nuolaida turi būti 1–99 % ir reikia įprastos kainos."; return; } }
+      if (!(c > 0)) { err.textContent = "Įrašyk nuolaidą (%) arba kainą (£)."; return; }
+      const lastD = g.hist.length ? g.hist[g.hist.length - 1].d.slice(0, 10) : "";
+      const patch = {h:{[dt + " 12:00"]:c}}; if (!lastD || dt >= lastD) patch.c = c;
+      try { await dlWrite({[id]:patch}); const L = layers[layers.length - 1]; if (L) closeLayer(L); openDeal(id); toast("Įrašyta: " + dt + " · " + gbp(c)); } catch (er) {}
+      return; }
     case "floor": { e.stopPropagation(); const g = dlAll().find(x => x.id === id); if (g) dlWrite({[id]:{fl:!g.fl}}).catch(() => {}); return; }
     case "hdel": { try { await dlWrite({[id]:{h:{[el.dataset.hk]:null}}}); const L = layers[layers.length - 1]; if (L) closeLayer(L); openDeal(id); } catch (er) {} return; }
     case "seg": dl.seg = el.dataset.seg; renderDeals(); return;
