@@ -1,4 +1,4 @@
-<title>Ultimate Gaming Catalogue</title>
+<title>UGC</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
 <style>
@@ -2488,11 +2488,11 @@ function renderView(fresh) {
   if (!loaded) { v.innerHTML = `<div class="empty">${stale ? "Duomenų dar nepavyksta pasiekti. Patikrink ryšį, puslapis bandys toliau." : "Kraunamas katalogas…"}</div>`; return; }
   if (dbErr) { v.innerHTML = `<div class="empty">Nepavyko nuskaityti katalogo (${esc(dbErr.code || "klaida")}). Rašymas išjungtas, kad nebūtų prarasti duomenys.</div>`; return; }
   const ae = document.activeElement;
-  if (!fresh && view !== "library" && ae && v.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) { pendingRender = true; return; }
+  if (!fresh && view !== "library" && ae && v.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) { pendingRender = true; return; }
   pendingRender = false;
   ({library:() => renderLibrary(fresh), stats:renderStats, backlog:renderBacklog, prices:renderPrices, deals:renderDeals, fame:renderFame})[view]();
 }
-document.addEventListener("focusout", () => { if (pendingRender) setTimeout(() => { const ae = document.activeElement; if (!(ae && $("view").contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName))) renderView(); }, 0); });
+document.addEventListener("focusout", () => { if (pendingRender) setTimeout(() => { const ae = document.activeElement; if (!(ae && $("view").contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) renderView(); }, 0); });
 function go(v, push) { if (!VIEWS.includes(v)) v = "library"; view = v; if (push !== false) { try { location.hash = v; } catch (e) {} } renderView(true); window.scrollTo(0, 0); }
 window.addEventListener("hashchange", () => { const h = location.hash.replace("#", ""); if (VIEWS.includes(h) && h !== view) go(h, false); });
 
@@ -2505,7 +2505,7 @@ function onSnap(snap) {
   if (trashLayer && layers.includes(trashLayer)) trashLayer.repaint();
   if (M && M.mode === "view") {
     if (!BYK[M.k]) requestClose(M.L);
-    else { const ae = document.activeElement; if (!(ae && M.L.box.contains(ae) && /^(TEXTAREA|INPUT)$/.test(ae.tagName))) paintModal(false); }
+    else { const ae = document.activeElement; if (!(ae && M.L.box.contains(ae) && /^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName))) paintModal(false); }
   }
 }
 (async function init() {
