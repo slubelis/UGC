@@ -424,6 +424,7 @@ table.heat td{background:var(--surface)}
   .scrim .close,.lay-x{position:fixed!important;top:auto!important;bottom:max(20px,env(safe-area-inset-bottom,0px))!important;right:16px!important;width:52px!important;height:52px!important;font-size:22px;z-index:120;background:var(--accent)!important;color:var(--accent-fg,#fff)!important;border:0!important;box-shadow:0 6px 20px rgba(0,0,0,.35)}
   .menu .pop{position:fixed!important;left:12px!important;right:12px!important;top:auto!important;bottom:max(12px,env(safe-area-inset-bottom,0px))!important;max-height:70vh;overflow-y:auto;z-index:130;box-shadow:0 10px 40px rgba(0,0,0,.45)}
 }
+body[data-glow="off"] .tile.dl-tile.sig-buy,body[data-glow="off"] .tile.dl-tile.sig-buy:hover,body[data-glow="off"] .tile.dl-tile.sig-buy:focus-visible,body[data-glow="off"] .dl-art.sig-buy{box-shadow:none!important}
 
 /* header + navigation */
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--bg);padding:10px 0 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
@@ -2149,7 +2150,7 @@ function renderDeals() {
   ${dlSec("filters", "Paieška ir filtrai", "", `
   <div class="dl-bar"><input id="dlQ" type="search" placeholder="Ieškoti žaidimo…" aria-label="Ieškoti Deals" value="${esc(dl.q)}">
     <select id="dlSort" aria-label="Rikiuoti"><option value="disc">Didžiausia nuolaida</option><option value="price">Mažiausia kaina</option><option value="status">Pirkti pirma</option><option value="title">Pavadinimas</option><option value="added">Naujausiai pridėti</option><option value="fresh">Naujausia nuolaida</option></select>
-    <button class="mini" type="button" data-dl="sync">⟳ Atnaujinti kainas</button><button class="mini" type="button" data-dl="add">+ Pridėti</button><button class="mini" type="button" data-dl="covers">🖼️ Viršeliai</button><span class="hint" id="dlCnt"></span></div>
+    <button class="mini" type="button" data-dl="sync">⟳ Atnaujinti kainas</button><button class="mini" type="button" data-dl="add">+ Pridėti</button><button class="mini" type="button" data-dl="covers">🖼️ Viršeliai</button><button class="mini" type="button" data-dl="glow" aria-pressed="${dlGlow() !== "off"}" title="Žalias švytėjimas aplink geras nuolaidas">💡 Švytėjimas: ${dlGlow() !== "off" ? "įjungtas" : "išjungtas"}</button><span class="hint" id="dlCnt"></span></div>
   <div class="seg" role="group" aria-label="Statusas">${seg("all", "Visi (" + all.length + ")")}${seg("Buy", "Pirkti (" + cnt("Buy") + ")")}${seg("Wait", "Laukti (" + cnt("Wait") + ")")}${seg("N/A", "N/A (" + cnt("N/A") + ")")}${seg("green", "Verta pirkti (" + all.filter(g => g.sig === "buy").length + ")")}${seg("floor", "🏁 Lubos (" + all.filter(g => g.fl).length + ")")}</div>
   <div class="hint dl-legend"><span><i style="background:#19d37a"></i> Šviečia žaliai: nuolaida ≥ 50%, verta pirkti</span><span>🏁 Kainos lubos: žemiau vargu ar kris</span></div>`)}
   <div id="dlRes"></div>`;
@@ -2419,6 +2420,7 @@ document.addEventListener("click", async e => {
     case "close": { const L = layers[layers.length - 1]; if (L) requestClose(L); return; }
     case "save": dlSave(id); return;
     case "del": dlDelete(id); return;
+    case "glow": { const on = dlGlow() !== "off"; window.__dlglow = on ? "off" : "on"; ls.set("dlglow", window.__dlglow); document.body.dataset.glow = on ? "off" : "on"; el.setAttribute("aria-pressed", String(!on)); el.textContent = "💡 Švytėjimas: " + (on ? "išjungtas" : "įjungtas"); return; }
     case "floor": { e.stopPropagation(); const g = dlAll().find(x => x.id === id); if (g) dlWrite({[id]:{fl:!g.fl}}).catch(() => {}); return; }
     case "hdel": { try { await dlWrite({[id]:{h:{[el.dataset.hk]:null}}}); const L = layers[layers.length - 1]; if (L) closeLayer(L); openDeal(id); } catch (er) {} return; }
     case "seg": dl.seg = el.dataset.seg; renderDeals(); return;
@@ -2450,6 +2452,9 @@ document.addEventListener("paste", e => {
   const a = document.getElementById("dlArt"); if (!a || M) return;
   const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => x.type.startsWith("image/")); if (f) { e.preventDefault(); dlSetCover(a.dataset.id, f); }
 });
+
+function dlGlow() { return window.__dlglow || ls.get("dlglow", "on"); }
+try { document.body.dataset.glow = dlGlow(); } catch (e) {}
 
 /* ================= apvalkalas: nav, meniu, piešimas ================= */
 function syncAuthCap() {
