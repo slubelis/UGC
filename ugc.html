@@ -427,6 +427,9 @@ table.heat td{background:var(--surface)}
 body[data-glow="off"] .tile.dl-tile.sig-buy,body[data-glow="off"] .tile.dl-tile.sig-buy:hover,body[data-glow="off"] .tile.dl-tile.sig-buy:focus-visible,body[data-glow="off"] .dl-art.sig-buy{box-shadow:none!important}
 .dl-back{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0;background:var(--surface2)}
 .dl-back .dl-form{margin:8px 0}.dl-back input[type=date]{width:100%;min-height:38px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 10px;color:var(--fg)}
+.dl-days{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.dl-hist .mini.danger{min-width:38px;min-height:38px;padding:0;color:var(--bad);border:1px solid var(--line);background:var(--surface)}
+.dl-hist td{padding:6px}
 
 /* header + navigation */
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--bg);padding:10px 0 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
@@ -2205,6 +2208,7 @@ function openDeal(id) {
       ${dlSpark(g.hist, g.r)}
       <div class="field"><label for="dl_n">Pastaba</label><textarea id="dl_n">${esc(g.n)}</textarea></div>
       <div class="dl-back"><div class="hint"><b>Įvesti nuolaidą atgaline data</b> (įrašoma į istoriją; dabartinė kaina keičiasi tik jei data naujausia)</div>
+        <div class="dl-days">${[["Šiandien", 0], ["Vakar", 1], ["−3 d.", 3], ["−7 d.", 7], ["−14 d.", 14], ["−30 d.", 30]].map(([l, n], i) => `<button type="button" class="qf-chip" data-dl="hday" data-n="${n}" aria-pressed="${i === 0}">${l}</button>`).join("")}</div>
         <div class="dl-form"><div class="field"><label for="hb_d">Data</label><input id="hb_d" type="date" max="${todayISO()}" value="${todayISO()}"></div>
         <div class="field"><label for="hb_p">Nuolaida (%)</label><input id="hb_p" type="text" inputmode="numeric"></div>
         <div class="field"><label for="hb_c">arba kaina (£)</label><input id="hb_c" type="text" inputmode="decimal"></div></div>
@@ -2439,7 +2443,12 @@ document.addEventListener("click", async e => {
       try { await dlWrite({[id]:patch}); const L = layers[layers.length - 1]; if (L) closeLayer(L); openDeal(id); toast("Įrašyta: " + dt + " · " + gbp(c)); } catch (er) {}
       return; }
     case "floor": { e.stopPropagation(); const g = dlAll().find(x => x.id === id); if (g) dlWrite({[id]:{fl:!g.fl}}).catch(() => {}); return; }
-    case "hdel": { try { await dlWrite({[id]:{h:{[el.dataset.hk]:null}}}); const L = layers[layers.length - 1]; if (L) closeLayer(L); openDeal(id); } catch (er) {} return; }
+    case "hdel": { try {
+      const g = dlAll().find(x => x.id === id), hk = el.dataset.hk, patch = {h:{[hk]:null}};
+      if (g) { const rest = g.hist.filter(x => x.d !== hk); if (g.hist.length && g.hist[g.hist.length - 1].d === hk) patch.c = rest.length ? rest[rest.length - 1].v : 0; }
+      await dlWrite({[id]:patch}); const L = layers[layers.length - 1]; if (L) closeLayer(L); openDeal(id); toast("Įrašas pašalintas");
+    } catch (er) {} return; }
+    case "hday": { const n = +el.dataset.n || 0, t = new Date(); t.setDate(t.getDate() - n); const f = $("hb_d"); if (f) f.value = t.toISOString().slice(0, 10); document.querySelectorAll(".dl-days [data-dl=hday]").forEach(b => b.setAttribute("aria-pressed", String(b === el))); return; }
     case "seg": dl.seg = el.dataset.seg; renderDeals(); return;
     case "sync": dlSyncDialog(); return;
     case "add": dlManualAdd(); return;
